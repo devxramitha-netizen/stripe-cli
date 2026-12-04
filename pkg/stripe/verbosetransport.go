@@ -35,20 +35,12 @@ func DefaultPrintableHeaders() []string {
 // Stripe API call: the headers that say what was served and by which hop, which
 // is what tells a proxy or CDN problem apart from a bad release.
 var downloadInspectHeaders = []string{
-	"User-Agent",
-	"Age",
 	"Content-Length",
 	"Content-Type",
 	"Date",
-	"ETag",
-	"Last-Modified",
 	"Location",
 	"Request-Id",
-	"Server",
 	"Via",
-	"X-Amz-Cf-Id",
-	"X-Amz-Request-Id",
-	"X-Cache",
 }
 
 type verboseRequestsKey struct{}
@@ -106,11 +98,11 @@ func (t *verboseTransport) RoundTrip(req *http.Request) (resp *http.Response, er
 }
 
 func (t *verboseTransport) dumpRequest(req *http.Request) {
-	requestURI := req.URL.RequestURI()
+	requestURL := fmt.Sprintf("%s://%s%s", req.URL.Scheme, req.URL.Host, req.URL.RequestURI())
 	if t.RedactQuery {
-		requestURI = req.URL.EscapedPath()
+		requestURL = RedactURL(req.URL.String())
 	}
-	info := fmt.Sprintf("> %s %s://%s%s", req.Method, req.URL.Scheme, req.URL.Host, requestURI)
+	info := fmt.Sprintf("> %s %s", req.Method, requestURL)
 	t.verbosePrintln(info)
 	t.dumpHeaders(req.Header, ">")
 }
@@ -136,7 +128,7 @@ func (t *verboseTransport) dumpHeaders(header http.Header, indent string) {
 					}
 
 					if t.RedactQuery && strings.EqualFold(name, "Location") {
-						v = withoutQuery(v)
+						v = RedactURL(v)
 					}
 
 					info := fmt.Sprintf("%s %s: %s", indent, name, v)
@@ -152,11 +144,12 @@ func (t *verboseTransport) verbosePrintln(msg string) {
 	fmt.Fprintln(t.Out, color.Cyan(msg))
 }
 
-// withoutQuery returns rawURL with its query, fragment, and userinfo removed.
-func withoutQuery(rawURL string) string {
+// RedactURL drops user info, the query string and the fragment from a download
+// URL, any of which can carry a signature, so it is safe to print.
+func RedactURL(rawURL string) string {
 	u, err := url.Parse(rawURL)
 	if err != nil {
-		return "[REDACTED]"
+		return "<unparseable URL>"
 	}
 	u.User = nil
 	u.RawQuery = ""
