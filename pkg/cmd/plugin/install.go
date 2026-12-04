@@ -62,6 +62,8 @@ func NewInstallCmd(config *config.Config) *InstallCmd {
 		RunE: ic.runInstallCmd,
 	}
 
+	addVerboseFlag(ic.Cmd)
+
 	// Hidden configuration flags, useful for dev/debugging
 	ic.Cmd.Flags().StringVar(&ic.apiBaseURL, "api-base", stripe.DefaultAPIBaseURL, "Sets the API base URL")
 	ic.Cmd.Flags().MarkHidden("api-base") // #nosec G104
@@ -107,6 +109,8 @@ func explicitFlagValue(cmd *cobra.Command, name, value string) string {
 }
 
 func (ic *InstallCmd) runInstallCmd(cmd *cobra.Command, args []string) error {
+	enableVerboseRequests(cmd)
+
 	if err := stripe.ValidateAPIBaseURL(ic.apiBaseURL); err != nil {
 		return err
 	}

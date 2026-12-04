@@ -1972,3 +1972,29 @@ func captureStderr(t *testing.T, fn func()) string {
 	require.NoError(t, err)
 	return buf.String()
 }
+
+func TestFetchRemoteResourcePrintsHeadersOnlyWhenVerbose(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(res http.ResponseWriter, req *http.Request) {
+		res.Header().Set("Content-Type", "application/octet-stream")
+		_, _ = res.Write([]byte("binary"))
+	}))
+	defer server.Close()
+	rawURL := server.URL + "/plugin?X-Amz-Signature=secret"
+
+	quiet := captureStderr(t, func() {
+		body, err := FetchRemoteResource(context.Background(), rawURL)
+		require.NoError(t, err)
+		require.Equal(t, "binary", string(body))
+	})
+	require.Empty(t, quiet)
+
+	verbose := captureStderr(t, func() {
+		body, err := FetchRemoteResource(stripe.WithVerboseRequests(context.Background()), rawURL)
+		require.NoError(t, err)
+		require.Equal(t, "binary", string(body))
+	})
+	require.Contains(t, verbose, "> GET "+server.URL+"/plugin\n")
+	require.Contains(t, verbose, "< HTTP 200\n")
+	require.Contains(t, verbose, "< Content-Type: application/octet-stream\n")
+	require.NotContains(t, verbose, "secret")
+}

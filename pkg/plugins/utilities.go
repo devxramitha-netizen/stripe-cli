@@ -1301,7 +1301,11 @@ func FetchRemoteResource(ctx context.Context, rawURL string) ([]byte, error) {
 
 	req = req.WithContext(httptrace.WithClientTrace(req.Context(), trace))
 
-	client := &http.Client{Transport: t}
+	var transport http.RoundTripper = t
+	if stripe.VerboseRequests(ctx) {
+		transport = stripe.NewVerboseDownloadTransport(t, os.Stderr)
+	}
+	client := &http.Client{Transport: transport}
 
 	resp, err := client.Do(req)
 

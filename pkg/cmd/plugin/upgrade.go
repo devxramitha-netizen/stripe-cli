@@ -40,6 +40,8 @@ func NewUpgradeCmd(config *config.Config) *UpgradeCmd {
 		RunE:  uc.runUpgradeCmd,
 	}
 
+	addVerboseFlag(uc.Cmd)
+
 	// Hidden configuration flags, useful for dev/debugging
 	uc.Cmd.Flags().StringVar(&uc.apiBaseURL, "api-base", stripe.DefaultAPIBaseURL, "Sets the API base URL")
 	uc.Cmd.Flags().MarkHidden("api-base") // #nosec G104
@@ -50,6 +52,8 @@ func NewUpgradeCmd(config *config.Config) *UpgradeCmd {
 }
 
 func (uc *UpgradeCmd) runUpgradeCmd(cmd *cobra.Command, args []string) error {
+	enableVerboseRequests(cmd)
+
 	if err := stripe.ValidateAPIBaseURL(uc.apiBaseURL); err != nil {
 		return err
 	}

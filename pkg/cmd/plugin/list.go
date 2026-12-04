@@ -36,6 +36,8 @@ func NewListCmd(config *config.Config) *ListCmd {
 		RunE:  lc.runListCmd,
 	}
 
+	addVerboseFlag(lc.Cmd)
+
 	// Hidden configuration flags, useful for dev/debugging
 	lc.Cmd.Flags().StringVar(&lc.apiBaseURL, "api-base", stripe.DefaultAPIBaseURL, "Sets the API base URL")
 	lc.Cmd.Flags().MarkHidden("api-base") // #nosec G104
@@ -46,6 +48,8 @@ func NewListCmd(config *config.Config) *ListCmd {
 }
 
 func (lc *ListCmd) runListCmd(cmd *cobra.Command, args []string) error {
+	enableVerboseRequests(cmd)
+
 	if err := stripe.ValidateAPIBaseURL(lc.apiBaseURL); err != nil {
 		return err
 	}
